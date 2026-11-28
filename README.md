@@ -1,6 +1,5 @@
 # Clackboard
 
-[![Downloads](https://img.shields.io/github/downloads/Conqueror102/clackboard/total?label=downloads&color=2ee6a8)](https://github.com/Conqueror102/clackboard/releases)
 [![Latest release](https://img.shields.io/github/v/release/Conqueror102/clackboard?label=release&color=2ee6a8)](https://github.com/Conqueror102/clackboard/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ee6a8)](LICENSE)
 
