@@ -1,5 +1,5 @@
 // One place for links and the current release, so a new version is a one-line change.
-export const version = "0.2.0";
+export const version = "0.2.1";
 
 const repo = "https://github.com/Conqueror102/clackboard";
 const release = `${repo}/releases/download/v${version}`;
