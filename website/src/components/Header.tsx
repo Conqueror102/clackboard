@@ -25,7 +25,7 @@ export function Header({ star }: { star: ReactNode }) {
         }`}
       >
         <a href="#top" className="flex items-center gap-2.5 pl-1 font-semibold tracking-tight">
-          <Image src={asset("/brand.svg")} alt="" width={30} height={30} />
+          <Image src={asset("/brand.svg")} alt="" width={30} height={30} preload />
           <span className="text-[1.05rem]">Clackboard</span>
         </a>
         <nav aria-label="Main" className="hidden items-center gap-7 text-sm text-ink-muted sm:flex">

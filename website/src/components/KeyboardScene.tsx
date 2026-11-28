@@ -250,7 +250,7 @@ export function KeyboardScene() {
                     aria-expanded={panelOpen}
                     onClick={() => setPanelOpen((o) => !o)}
                   >
-                    <Image src={asset("/brand.svg")} alt="" width={14} height={14} className="size-[calc(var(--u)*1.35)]" />
+                    <Image src={asset("/brand.svg")} alt="" width={14} height={14} loading="eager" className="size-[calc(var(--u)*1.35)]" />
                   </button>
                   <span className="battery">
                     <BatteryGlyph />
@@ -290,7 +290,7 @@ export function KeyboardScene() {
                   </span>
                 ))}
                 <span className="app" data-running>
-                  <Image src={asset("/brand.svg")} alt="" width={64} height={64} />
+                  <Image src={asset("/brand.svg")} alt="" width={64} height={64} loading="eager" />
                 </span>
                 <span className="sep" />
                 <span className="app">
