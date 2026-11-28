@@ -10,13 +10,13 @@ import { useEffect, useState } from "react";
 // GitHub can't tell people from machines, so the number is cleaned up and held back:
 // * Releases up to v0.2.1 fetched each installer back once to compute its checksum. Those
 //   downloads are subtracted. Later releases compute checksums from the build, so they add none.
-// * Crawlers and scanners still fetch new releases, so the count only shows from MIN_SHOWN up,
-//   when they're a small share of it.
+// * Crawlers and scanners still fetch new releases; GitHub can't tell them apart, so they
+//   stay in the count.
 
 const API = "https://api.github.com/repos/Conqueror102/clackboard/releases?per_page=100";
 const INSTALLER = /\.(dmg|exe|deb|rpm|AppImage)$/;
 const CACHE_KEY = "clackboard.downloads.v2";
-const MIN_SHOWN = 100;
+const MIN_SHOWN = 1;
 /** Downloads per installer our own release workflow made, by release. */
 const WORKFLOW_FETCHES: Record<string, number> = { "v0.1.0": 1, "v0.2.0": 1, "v0.2.1": 1 };
 const CACHE_MS = 10 * 60 * 1000;
