@@ -79,7 +79,8 @@ jobs:
           fi
           echo "args=$args" >> "$GITHUB_OUTPUT"
 
-      - uses: tauri-apps/tauri-action@v0
+      - id: tauri
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -109,19 +110,47 @@ jobs:
 
             See the [changelog](https://github.com/Conqueror102/clackboard/blob/main/CHANGELOG.md) for what's new.
 
+      # Checksums from the files just built. Nothing downloads them back from the release:
+      # every download there counts towards the public download total.
+      - name: Checksums for this platform
+        shell: bash
+        env:
+          ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
+        run: |
+          PY="$(command -v python3 || command -v python)"
+          "$PY" - <<'PY'
+          import hashlib, json, os, re
+          lines = []
+          for p in json.loads(os.environ["ARTIFACTS"]):
+              if os.path.isfile(p) and re.search(r"(\.dmg|-setup\.exe|\.deb|\.rpm|\.AppImage)$", p):
+                  with open(p, "rb") as f:
+                      lines.append(f"{hashlib.sha256(f.read()).hexdigest()}  {os.path.basename(p)}")
+          text = "".join(line + chr(10) for line in lines)
+          with open("sums.txt", "w", newline="") as f:
+              f.write(text)
+          print(text)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sums-${{ runner.os }}
+          path: sums.txt
+
   checksums:
     name: Checksums
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sums-*
+          path: sums
+
       - name: Add SHA256SUMS.txt to the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          mkdir assets && cd assets
-          gh release download "$TAG" --repo "$REPO" --pattern '*'
-          rm -f SHA256SUMS.txt
-          sha256sum -- * > SHA256SUMS.txt
+          cat sums/*/sums.txt | sed '/^$/d' | sort -k2 > SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$TAG" SHA256SUMS.txt --repo "$REPO" --clobber
