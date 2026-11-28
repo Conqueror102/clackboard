@@ -1,6 +1,10 @@
 # Clackboard
 
-**Type like it's mechanical.** Clackboard plays a real mechanical switch sound for every key you press and release, on macOS, Windows and Linux. It can also lock your keyboard while you wipe it clean.
+[![Downloads](https://img.shields.io/github/downloads/Conqueror102/clackboard/total?label=downloads&color=2ee6a8)](https://github.com/Conqueror102/clackboard/releases)
+[![Latest release](https://img.shields.io/github/v/release/Conqueror102/clackboard?label=release&color=2ee6a8)](https://github.com/Conqueror102/clackboard/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2ee6a8)](LICENSE)
+
+**Every key, a real switch.** Clackboard plays a real mechanical switch sound for every key you press and release, on macOS, Windows and Linux. It can also lock your keyboard while you wipe it clean.
 
 **[Website and live demo](https://clackboard-8zb.pages.dev/)** (mirror: [GitHub Pages](https://conqueror102.github.io/clackboard/)) · Free and open source (MIT) · [Install guide](docs/installing.md) · [What's new](CHANGELOG.md) · [Credits](CREDITS.md)
 

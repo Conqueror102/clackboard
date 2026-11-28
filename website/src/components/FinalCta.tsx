@@ -1,4 +1,5 @@
 import { DownloadButtons } from "./DownloadButtons";
+import { DownloadCount } from "./DownloadCount";
 import { OsIcon } from "./OsIcon";
 import { Reveal } from "./Reveal";
 
@@ -32,6 +33,9 @@ export function FinalCta() {
         </span>
         <span className="sr-only">macOS, Windows and Linux</span>
       </Reveal>
+      <p className="mt-3 flex h-5 items-center justify-center text-xs text-ink-muted">
+        <DownloadCount />
+      </p>
     </section>
   );
 }

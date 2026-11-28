@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { links } from "@/content/site";
 import CursorGrid from "./CursorGrid/CursorGrid";
 import { DownloadButtons } from "./DownloadButtons";
+import { DownloadCount } from "./DownloadCount";
 import { KeyboardScene } from "./KeyboardScene";
 import { OsIcon } from "./OsIcon";
 export function Hero() {
@@ -62,6 +63,13 @@ export function Hero() {
         <div className="hero-rise relative z-20 mt-9 flex justify-center" style={{ "--d": "600ms" } as CSSProperties}>
           <DownloadButtons />
         </div>
+        {/* Fixed height, so nothing moves when the count arrives. */}
+        <p
+          className="hero-rise mt-4 flex h-5 items-center justify-center text-xs text-ink-muted"
+          style={{ "--d": "680ms" } as CSSProperties}
+        >
+          <DownloadCount />
+        </p>
       </div>
       <div className="hero-rise-scale relative mt-16 px-4 sm:mt-20 sm:px-6" style={{ "--d": "750ms" } as CSSProperties}>
         <KeyboardScene />
