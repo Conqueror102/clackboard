@@ -2,6 +2,12 @@
 
 All notable changes to Clackboard (and, below, Hushboard before it) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Clackboard 0.2.1
+
+### Fixed
+
+- The Windows installer shows the Clackboard icon instead of the installer tool's default.
+
 ## Clackboard 0.2.0
 
 ### Added
