@@ -42,8 +42,9 @@ for (const row of ROWS) {
 
 const DEMO = switches.filter((s): s is typeof s & { demo: string } => Boolean(s.demo));
 const CAP_COLORS = ["#9cbdcf", "#d7d9cf", "#c9b394", "#d6c7a8", "#4a5654", "#cfcec0", "#b9ceb6", "#c6b9d5"];
+const MECHANISMS = ["Click jacket", "Buckling spring", "Key & lever", "Tactile stem", "Tactile stem", "POM linear", "Linear stem", "Dome & spring"];
 const CAP_LABELS = ["MX Blue", "Model M", "Typewriter", "Holy Panda", "EG Oreo", "NK Cream", "MX Red", "Topre"];
-const CAP_CHOICES: CapChoice[] = DEMO.map((s, i) => ({ id: s.demo, label: CAP_LABELS[i], color: CAP_COLORS[i], legend: ["B", "M", "T", "H", "O", "C", "R", "P"][i] }));
+const CAP_CHOICES: CapChoice[] = DEMO.map((s, i) => ({ id: s.demo, label: CAP_LABELS[i], color: CAP_COLORS[i], legend: ["B", "M", "T", "H", "O", "C", "R", "P"][i], mechanism: MECHANISMS[i] }));
 const KIND_COLOR: Record<Kind, string> = { clicky: "#5aa9ff", tactile: "#c9a2ff", linear: "#ff8a8a", topre: "#ffd36e" };
 
 // What the MacBook types by itself before anyone touches it.
@@ -230,7 +231,7 @@ export function KeyboardScene() {
 
   return (
     <div className="relative z-10 mx-auto w-full max-w-[56rem]">
-      <div aria-hidden className="absolute -inset-x-16 -top-10 bottom-10 -z-10 bg-[radial-gradient(ellipse_at_50%_35%,#2ee6a82a,transparent_62%)] blur-2xl" />
+      <div aria-hidden className="demo-aura absolute -inset-x-16 -top-10 bottom-10 -z-10 bg-[radial-gradient(ellipse_at_50%_35%,#2ee6a82a,transparent_62%)] blur-2xl" />
       <figure
         ref={sceneRef}
         data-cursor-grid-ignore
@@ -392,7 +393,9 @@ export function KeyboardScene() {
         </div>
       </figure>
 
+      <div className="switch-gallery-heading"><p>The character beneath the keycap.</p><span>Hover to explore. Press to listen.</span></div>
       <KeyboardObjects mode="gallery" choices={CAP_CHOICES} active={pack} onChoose={choose} />
+      <p className="switch-illustration-note">Illustrated switch mechanisms · recordings from real keyboards</p>
       <label className="demo-volume">
         <svg viewBox="0 0 24 24" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="none" stroke="currentColor" strokeWidth="1.3"/><path d="M16 8a6 6 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg>
         <span>Volume</span><input type="range" min={0} max={100} value={vol} onChange={e => { const v = Number(e.target.value); setVol(v); setVolume(v / 100); }} />

@@ -140,3 +140,34 @@ button,summary { cursor:pointer; }
 
 @media(max-width:999px) { .objects-floating { top:70px; height:135px; opacity:.8; } }
 @media(max-width:700px) { .objects-floating { top:65px; height:120px; } }
+
+/* Deep black, engraved light and a proper mechanical switch collection. */
+:root { --surface:#000; --surface-raised:#101112; --surface-sunken:#050506; --line:#242628; --ink-muted:#a5aaa8; }
+body { background:#000; }
+.new-hero { background:#000; }
+.hero-contours { position:absolute; inset:0 0 auto; height:780px; z-index:-1; pointer-events:none; mask-image:linear-gradient(180deg,#000 0%,#000 60%,transparent 100%); }
+.hero-contours canvas { display:block; width:100%; height:100%; }
+.hero-demo { margin-top:30px; }
+.switch-gallery-heading { margin:48px auto 0; text-align:center; }
+.switch-gallery-heading p { font-size:1.35rem; font-weight:350; letter-spacing:-.025em; }
+.switch-gallery-heading>span { display:block; margin-top:8px; color:var(--ink-muted); font-size:.875rem; }
+.objects-gallery { height:530px; max-width:960px; margin:10px auto 0; }
+.cap-controls { grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); }
+.cap-choice { padding:0 8px 12px; }
+.cap-choice::before { inset:8px 17px 0; border:0; border-radius:0; background:none!important; }
+.cap-choice[aria-pressed=true]::before { border-bottom:1px solid #83d9b8; }
+.switch-caption { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.cap-label { min-height:0; max-width:none; font-size:1rem; line-height:1.3; }
+.cap-mechanism { color:#828887; font-size:.8rem; font-weight:350; }
+.cap-choice[aria-pressed=true] .cap-mechanism { color:#b4c8bf; }
+.switch-illustration-note { margin-top:13px; text-align:center; font-size:.8rem; color:#828887; }
+.demo-volume { margin-top:24px; }
+.footer-keyboard-fade { background:linear-gradient(180deg,transparent 55%,#000d 88%,#000); }
+.feature-copy h2 span { color:#909c97; }
+.cleaning-section { border-top-color:#242628; }
+.cleaning-scene { background:radial-gradient(ellipse at 50% 60%,#25302b30,transparent 68%); }
+#download { background:radial-gradient(ellipse at 50% 70%,#1c28231a,transparent 65%); }
+@media(max-width:599px) { .objects-gallery { height:880px; max-width:440px; } .cap-controls { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(0,1fr)); } .cap-choice { padding-bottom:9px; } .cap-label { font-size:.94rem; } .cap-choice::before { inset:5px 15px 0; } .hero-contours { height:710px; } .switch-gallery-heading { margin-top:36px; } .switch-gallery-heading p { font-size:1.2rem; } }
+
+/* The laptop keeps its desktop wallpaper; the surrounding page stays black. */
+.demo-aura { display:none; }

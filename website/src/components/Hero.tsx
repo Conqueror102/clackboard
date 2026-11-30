@@ -1,13 +1,12 @@
 import { DownloadButtons } from "./DownloadButtons";
 import { DownloadCount } from "./DownloadCount";
 import { KeyboardScene } from "./KeyboardScene";
-import { KeyboardObjects } from "./KeyboardObjects";
+import { HeroBackdrop } from "./HeroBackdrop";
 import { GlassIcon } from "./GlassIcon";
 
 export function Hero() {
   return <section id="top" className="new-hero">
-    <div className="hero-atmosphere" aria-hidden />
-    <KeyboardObjects mode="floating" />
+    <HeroBackdrop />
     <div className="hero-copy">
       <p className="eyebrow hero-rise">A little care for your keyboard</p>
       <h1 className="hero-rise">Good to type on.<br /><span>Easy to care for.</span></h1>
@@ -16,7 +15,7 @@ export function Hero() {
       <p className="hero-meta"><span>Free & open source</span><span>macOS, Windows, Linux</span></p>
       <p className="hero-count"><DownloadCount /></p>
     </div>
-    <div className="demo-intro"><span><GlassIcon name="Keyboard" /> Sounds for your everyday keyboard</span><span>Click a keycap. Then type.</span></div>
+    <div className="demo-intro"><span><GlassIcon name="Keyboard" /> Sounds for your everyday keyboard</span><span>Pick a switch. Then type.</span></div>
     <div className="hero-demo"><KeyboardScene /></div>
   </section>;
 }
