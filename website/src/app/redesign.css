@@ -42,7 +42,7 @@ button,summary { cursor:pointer; }
 .demo-volume input { width:110px; accent-color:var(--seal); height:3px; }
 .demo-note { margin-top:20px; text-align:center; font-size:.875rem; color:var(--ink-muted); }
 .mac-lid { box-shadow:0 0 0 calc(var(--u)*.22) #323a35,0 0 0 calc(var(--u)*.42) #626c63,0 calc(var(--u)*3) calc(var(--u)*7) #0008; }
-.mac-screen { background:radial-gradient(ellipse at 80% 100%,#5f9b7299,transparent 60%),radial-gradient(ellipse at 5% 20%,#354e4699,transparent 70%),#16251f; }
+.mac-screen { background:radial-gradient(ellipse at 80% 100%,#39424c99,transparent 60%),radial-gradient(ellipse at 5% 20%,#252b3499,transparent 70%),#111419; }
 .mac-window h4 { font-weight:400; }
 .feature-section { max-width:1180px; padding:110px 30px; margin:0 auto; display:grid; grid-template-columns:1fr 1.12fr; align-items:center; gap:70px; }
 .feature-copy h2 { font-size:clamp(2.8rem,4.6vw,4.3rem); font-weight:300; letter-spacing:-.05em; line-height:1.08; margin:25px 0; }
@@ -179,10 +179,4 @@ body { background:#000; }
 .cap-choice::before { inset:0 7px; }
 .cap-label { font-size:.875rem; }
 .cap-mechanism { font-size:.75rem; }
-.laptop-stage { position:relative; width:100%; aspect-ratio:1.24; }
-.laptop-stage>canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; }
-.laptop-fallback { position:absolute; inset:0; overflow:hidden; }
-.laptop-stage[data-ready=true] .laptop-fallback { display:none; }
-.laptop-app-control { position:absolute; right:12%; bottom:1.2%; border:1px solid #343a3b; border-radius:6px; background:#0c1010cc; color:#abb8b2; padding:5px 9px; font-size:.75rem; }
-.laptop-app-control:hover { color:var(--seal); border-color:#62766d; }
-@media(max-width:599px) { .objects-gallery { height:400px; max-width:470px; } .cap-controls { grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); } .cap-choice { padding-bottom:4px; } .cap-label { font-size:.78rem; } .cap-mechanism { font-size:.66rem; } .switch-caption { gap:3px; } .laptop-stage { aspect-ratio:1.18; } .laptop-app-control { font-size:.7rem; padding:4px 7px; right:5%; bottom:0; } }
+@media(max-width:599px) { .objects-gallery { height:400px; max-width:470px; } .cap-controls { grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); } .cap-choice { padding-bottom:4px; } .cap-label { font-size:.78rem; } .cap-mechanism { font-size:.66rem; } .switch-caption { gap:3px; } }

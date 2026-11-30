@@ -26,10 +26,9 @@
   aspect-ratio: 1.54;
   border-radius: calc(var(--u) * 1.6) calc(var(--u) * 1.6) calc(var(--u) * 0.25) calc(var(--u) * 0.25);
   background:
-    radial-gradient(ellipse 70% 60% at 82% 108%, #42c595 0%, #1f7857 35%, transparent 70%),
-    radial-gradient(ellipse 60% 50% at 8% -10%, #2e3d42, transparent 70%),
-    radial-gradient(ellipse 50% 40% at 30% 80%, #1e2d32, transparent 70%),
-    #0d1011;
+    radial-gradient(ellipse 70% 60% at 82% 108%, #39424c99, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 8% -10%, #252b3499, transparent 70%),
+    #111419;
   color: var(--ink);
   font-size: calc(var(--u) * 1);
   line-height: 1.25;
@@ -652,27 +651,9 @@
   }
 }
 
-/* ---------- Phones: no keyboard, and zoom into the top of the screen ---------- */
-
+/* Keep the full MacBook, including its keyboard, visible on phones. */
 @media (max-width: 639px) {
-  .mac-lid {
-    --u: 1.25cqw;
-  }
-  .mac-screen {
-    aspect-ratio: 1.18;
-  }
-  .mac-view {
-    inset: 0 auto auto 50%;
-    width: 100%;
-    aspect-ratio: 1.54;
-    translate: -50% 0;
-    scale: 1.3;
-    transform-origin: 50% 0;
-  }
-  .mac-base,
-  .mac-hinge {
-    display: none;
-  }
+  .mac-lid { --u: 1cqw; }
 }
 
 /* ---------- Clackboard: the playable MacBook ---------- */
