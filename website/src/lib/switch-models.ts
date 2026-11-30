@@ -9,7 +9,7 @@ export function createSwitchModel(id: string): SwitchModel {
   const group = new T.Group();
   const resources: { dispose(): void }[] = [];
   const material = (color: string, metalness = 0, roughness = 0.3) => {
-    const mat = new T.MeshPhysicalMaterial({ color, roughness, metalness, clearcoat: metalness ? 0.1 : 0.3, clearcoatRoughness: 0.3, envMapIntensity: 1 }); resources.push(mat); return mat;
+    const mat = new T.MeshPhysicalMaterial({ color, roughness, metalness, clearcoat: metalness ? 0.15 : 0.2, clearcoatRoughness: 0.3, envMapIntensity: 0.26 }); resources.push(mat); return mat;
   };
   const silver = material("#bcc4ce", 0.9, 0.22);
   const gold = material("#c5a05b", 0.85, 0.25);
@@ -81,16 +81,23 @@ export function createSwitchModel(id: string): SwitchModel {
     box(0.44,0.045,0.70,dark,housing,0.5,0.2,0);
     stamp("TOPRE",0.73,0.13,group,0,-0.535,0.53,"#b2c7c1");
   } else {
-    const style=id==="holy-panda" ? {stem:"#e88455",body:"#d7d0b9",top:"#e2ddcb",brand:"INVYR",clear:false}
+    const style=id==="holy-panda" ? {stem:"#e06b38",body:"#b6ad93",top:"#d5cbb3",brand:"INVYR",clear:false}
       : id==="eg-oreo" ? {stem:"#e1e1db",body:"#353130",top:"#70665e",brand:"EVERGLIDE",clear:true}
-      : id==="nk-cream" ? {stem:"#e9dfbf",body:"#ccc1a5",top:"#e6dab9",brand:"KAILH",clear:false}
+      : id==="nk-cream" ? {stem:"#d8c18e",body:"#b7a078",top:"#d8c9ab",brand:"KAILH",clear:false}
       : {stem:id==="cherrymx-red-abs"?"#df3548":"#3280db",body:"#222529",top:"#50565a",brand:"CHERRY",clear:true};
-    const body=material(style.body,0,0.3);
-    const top=material(style.top,0,0.22);
+    const body=material(style.body,0,0.46);
+    const top=material(style.top,0,0.35);
+    const seam=material(new T.Color(style.body).multiplyScalar(0.57).getStyle(),0,0.55);
     if(style.clear){ top.transparent=true;top.opacity=0.66;top.depthWrite=false;top.side=T.DoubleSide; }
     const stem=material(style.stem,0,0.27);
     box(1.42,0.28,1.42,body,group,0,-0.48,0,0.045);
     box(1.57,0.10,1.13,body,group,0,-0.29,0,0.02);
+    box(1.43,0.028,1.43,seam,group,0,-0.335,0,0.025);
+    [-1,1].forEach(side => {
+      // Recessed side channels and raised latch ribs define the injection-molded shell.
+      box(0.015,0.20,0.34,seam,housing,side*0.658,0.015,0,0.006);
+      [-0.25,0.25].forEach(z => box(0.035,0.23,0.06,top,housing,side*0.671,0.04,z,0.008));
+    });
     // The recess and shoulder around the cross are molded parts of the housing.
     box(1.30,0.44,0.16,top,housing,0,0.0,-0.56);
     box(1.30,0.44,0.16,top,housing,0,0.0,0.56);
@@ -105,7 +112,9 @@ export function createSwitchModel(id: string): SwitchModel {
       box(0.25,0.10,0.37,top,housing,side*0.67,0.24,0,0.01);
       cylinder(0.065,0.065,0.23,body,group,side*0.49,-0.71,0.37);
     });
-    // A working plunger, return coil, contact leaves and PCB pins.
+    // Recessed spring seat, working plunger, contact leaves and PCB pins.
+    box(1.02,0.035,1.02,dark,group,0,-0.322,0,0.035);
+    cylinder(0.14,0.18,0.28,dark,group,0,-0.16,0);
     spring=coil(0.25,0.63,6,0.023,id==="eg-oreo"?gold:silver,group,-0.33);restingSpringY=-0.33;
     box(0.60,0.37,0.58,stem,moving,0,0.29,0,0.018);
     box(0.20,0.38,0.64,stem,moving,0,0.64,0,0.012);
@@ -117,8 +126,13 @@ export function createSwitchModel(id: string): SwitchModel {
     cylinder(0.09,0.09,0.30,body,group,0,-0.73,0);
     box(0.045,0.37,0.12,gold,group,-0.35,-0.78,-0.27,0.005);
     box(0.045,0.37,0.12,gold,group,0.30,-0.78,-0.42,0.005);
-    stamp(style.brand,0.83,0.15,housing,0,0.475,-0.43,style.clear?"#d0d6d9":"#817a66");
-    // Small molded seam and LED aperture distinguish the lower case.
+    stamp(style.brand,0.83,0.15,housing,0,0.475,-0.43,style.clear?"#d0d6d9":"#49391d");
+    // Molded screw recesses, seam and LED aperture distinguish the lower case.
+    [-0.51,0.51].forEach(x => {
+      const recess = cylinder(0.055,0.055,0.012,dark,group,x,-0.333,0.46);
+      recess.rotation.y = Math.PI / 4;
+      box(0.13,0.025,0.20,gold,group,x,-0.30,-0.38,0.005);
+    });
     box(0.33,0.09,0.06,dark,group,0,-0.37,0.726,0.01);
     [-0.36,0.36].forEach(x=>box(0.045,0.16,0.018,dark,group,x,-0.48,0.726,0.003));
   }

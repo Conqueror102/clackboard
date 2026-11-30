@@ -33,6 +33,8 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
       renderer.outputColorSpace = T.SRGBColorSpace;
       renderer.toneMapping = T.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.92;
+      renderer.shadowMap.enabled = mode === "gallery";
+      renderer.shadowMap.type = T.PCFShadowMap;
       renderer.domElement.setAttribute("aria-hidden", "true");
       container.prepend(renderer.domElement);
       const scene = new T.Scene();
@@ -43,17 +45,25 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
       const room = new RoomEnvironment();
       const env = pmrem.fromScene(room, 0.04);
       scene.environment = env.texture;
+      // Scene environments use this intensity rather than each material's envMapIntensity.
+      scene.environmentIntensity = mode === "gallery" ? 0.22 : mode === "floating" ? 0.4 : 1;
       room.dispose();
       pmrem.dispose();
-      const light = new T.DirectionalLight(0xffffff, 2.1);
-      light.position.set(-4, 8, 5); scene.add(light);
-      const mintLight = new T.DirectionalLight(0x7aefc6, 0.65);
-      mintLight.position.set(5, 3, -4); scene.add(mintLight);
-      scene.add(new T.AmbientLight(0xffffff, 0.45));
+      const light = new T.DirectionalLight(0xfff4e8, 1.7);
+      light.position.set(-4, 8, 5);
+      light.castShadow = mode === "gallery";
+      light.shadow.mapSize.set(2048, 2048);
+      Object.assign(light.shadow.camera, { left:-9, right:9, top:8, bottom:-8, near:0.5, far:25 });
+      light.shadow.normalBias = 0.015;
+      light.shadow.bias = -0.0001;
+      scene.add(light);
+      const rimLight = new T.DirectionalLight(0xc9d9ff, 0.6);
+      rimLight.position.set(5, 3, -4); scene.add(rimLight);
+      scene.add(new T.AmbientLight(0xffffff, 0.2));
       const root = new T.Group(); scene.add(root);
       const resources: { dispose(): void }[] = [env];
       const mat = (color: string, metalness = 0.03) => {
-        const m = new T.MeshPhysicalMaterial({ color, roughness: 0.36, metalness, clearcoat: 0.12, clearcoatRoughness: 0.4, envMapIntensity: 0.75 });
+        const m = new T.MeshPhysicalMaterial({ color, roughness: 0.4, metalness, clearcoat: 0.24, clearcoatRoughness: 0.32, envMapIntensity: 0.45 });
         resources.push(m); return m;
       };
       const capGeometry = () => {
@@ -83,12 +93,12 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
       const addCap = (label: string, code: string, color: string, x: number, z: number, w = 1, index = 0) => {
         const group = new T.Group(); group.position.set(x, 0, z); root.add(group);
         const mesh = new T.Mesh(geometry, getMat(color)); mesh.scale.x = w; group.add(mesh); mesh.userData.code = code;
-        const isDark = color === colors.dark || color === "#4a5654";
+        const isDark = [colors.dark, "#4a5654", "#1265df", "#eb483c", "#ef6925", "#292f42", "#ce244a", "#7447de"].includes(color);
         const cacheKey = label + isDark;
         if (!legends.has(cacheKey)) {
           const canvas = document.createElement("canvas"); canvas.width = canvas.height = 128;
           const ctx = canvas.getContext("2d")!;
-          ctx.fillStyle = isDark ? "#d6e1d9" : "#25342e";
+          ctx.fillStyle = isDark ? "#ffffff" : "#30220c";
           ctx.font = `${label.length > 3 ? 23 : 34}px Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(label, 64, 64);
           const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace;
@@ -103,9 +113,9 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
       const mechanisms: { id: string; animate: (travel: number, reveal: number) => void; travel: number; reveal: number; cover: Three.Group; body: Three.Group; coverMaterials: Three.Material[]; bodyMaterials: { mat: Three.Material; opacity: number; transparent: boolean; depthWrite: boolean }[] }[] = [];
       const isBoard = mode === "keyboard";
       if (mode === "floating") {
-        const a = addCap("esc", "Escape", colors.ivory, -5.1, 0, 1, 0); a.scale.setScalar(1.25); a.rotation.set(0.1, -0.4, -0.2);
-        const b = addCap("C", "KeyC", colors.mint, 5.3, -0.4, 1, 1); b.scale.setScalar(1.15); b.rotation.set(0.2, 0.5, 0.25);
-        const c = addCap("⌘", "MetaLeft", colors.dark, 4.3, 2.7, 1, 2); c.scale.setScalar(0.8); c.rotation.set(0.1, -0.5, 0.15);
+        const a = addCap("esc", "Escape", "#1265df", -5.2, -0.5, 1, 0); a.scale.setScalar(1.3); a.rotation.set(0.1, -0.4, -0.2);
+        const b = addCap("C", "KeyC", "#eb483c", 5.3, -0.7, 1, 1); b.scale.setScalar(1.2); b.rotation.set(0.2, 0.5, 0.25);
+        const c = addCap("⌘", "MetaLeft", "#f2ad16", -4.5, 3, 1, 2); c.scale.setScalar(0.85); c.rotation.set(0.1, -0.5, 0.15);
       } else if (mode === "gallery") {
         const { createSwitchModel } = await import("../lib/switch-models");
         if (cancelled) { resources.forEach(r => r.dispose()); renderer.dispose(); renderer.domElement.remove(); return; }
@@ -144,6 +154,13 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
         const plate = new T.Mesh(plateGeometry, mat("#131d1a", 0.25)); plate.position.y = 0.03; root.add(plate);
         root.rotation.y = cleaning ? -0.12 : -0.04;
       }
+      if (mode === "gallery") root.traverse(object => {
+        if (object instanceof T.Mesh) {
+          object.receiveShadow = true;
+          const list = Array.isArray(object.material) ? object.material : [object.material];
+          object.castShadow = list.every(material => !material.transparent);
+        }
+      });
       let visible = true, pointerX = 0, pointerY = 0;
       let hoveredId: string | null = null, pointerPressedId: string | null = null, focusedId: string | null = null;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -164,19 +181,20 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
         const w = container.clientWidth, h = container.clientHeight;
         if (!w || !h) return;
         renderer.setSize(w, h);
-        const width = mode === "floating" ? 15 : isBoard ? (w < 600 ? 19 : 18.5) : w < 600 ? 7.4 : 13.8;
+        const compactGallery = window.matchMedia("(max-width: 599px)").matches;
+        const width = mode === "floating" ? 15 : isBoard ? (w < 600 ? 19 : 18.5) : compactGallery ? 7.4 : 13.8;
         const height = width * h / w;
         camera.left = -width / 2; camera.right = width / 2; camera.top = height / 2; camera.bottom = -height / 2; camera.updateProjectionMatrix();
         if (mode === "gallery") caps.forEach((cap, i) => {
-          const columns = w < 600 ? 4 : 8;
+          const columns = compactGallery ? 4 : 8;
           const rows = Math.ceil(caps.length / columns);
-          cap.group.position.x = (i % columns - (columns - 1) / 2) * (w < 600 ? 1.85 : 1.65);
+          cap.group.position.x = (i % columns - (columns - 1) / 2) * (compactGallery ? 1.85 : 1.65);
           cap.group.position.z = (Math.floor(i / columns) - (rows - 1) / 2) * 5.5;
         });
         if (mode === "floating") caps.forEach((cap, i) => {
           cap.group.visible = w >= 1000 || i < 2;
-          cap.group.scale.setScalar(w < 1000 ? 0.85 : [1.25, 1.15, 0.8][i]);
-          cap.group.position.x = w < 1000 ? (i === 0 ? -5.9 : 5.9) : [-5.1, 5.3, 4.3][i];
+          cap.group.scale.setScalar(w < 1000 ? 0.95 : [1.3, 1.2, 0.85][i]);
+          cap.group.position.x = w < 1000 ? (i === 0 ? -5.9 : 5.9) : [-5.2, 5.3, -4.5][i];
         });
       };
       const ro = new ResizeObserver(resize); ro.observe(container); resize();

@@ -1,5 +1,6 @@
 import { DownloadButtons } from "./DownloadButtons";
 import { DownloadCount } from "./DownloadCount";
+import { KeyboardObjects } from "./KeyboardObjects";
 import { KeyboardScene } from "./KeyboardScene";
 import { HeroBackdrop } from "./HeroBackdrop";
 import { GlassIcon } from "./GlassIcon";
@@ -7,6 +8,7 @@ import { GlassIcon } from "./GlassIcon";
 export function Hero() {
   return <section id="top" className="new-hero">
     <HeroBackdrop />
+    <KeyboardObjects mode="floating" />
     <div className="hero-copy">
       <p className="eyebrow hero-rise">A little care for your keyboard</p>
       <h1 className="hero-rise">Good to type on.<br /><span>Easy to care for.</span></h1>

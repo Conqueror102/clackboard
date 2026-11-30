@@ -41,7 +41,7 @@ for (const row of ROWS) {
 }
 
 const DEMO = switches.filter((s): s is typeof s & { demo: string } => Boolean(s.demo));
-const CAP_COLORS = ["#9cbdcf", "#d7d9cf", "#c9b394", "#d6c7a8", "#4a5654", "#cfcec0", "#b9ceb6", "#c6b9d5"];
+const CAP_COLORS = ["#1265df", "#eb483c", "#f2ad16", "#ef6925", "#292f42", "#e8b343", "#ce244a", "#7447de"];
 const MECHANISMS = ["Click jacket", "Buckling spring", "Key & lever", "Tactile stem", "Tactile stem", "POM linear", "Linear stem", "Dome & spring"];
 const CAP_LABELS = ["MX Blue", "Model M", "Typewriter", "Holy Panda", "EG Oreo", "NK Cream", "MX Red", "Topre"];
 const CAP_CHOICES: CapChoice[] = DEMO.map((s, i) => ({ id: s.demo, label: CAP_LABELS[i], color: CAP_COLORS[i], legend: ["B", "M", "T", "H", "O", "C", "R", "P"][i], mechanism: MECHANISMS[i] }));
