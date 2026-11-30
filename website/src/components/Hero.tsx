@@ -1,79 +1,22 @@
-import type { CSSProperties } from "react";
-import { links } from "@/content/site";
-import CursorGrid from "./CursorGrid/CursorGrid";
 import { DownloadButtons } from "./DownloadButtons";
 import { DownloadCount } from "./DownloadCount";
 import { KeyboardScene } from "./KeyboardScene";
-import { OsIcon } from "./OsIcon";
+import { KeyboardObjects } from "./KeyboardObjects";
+import { GlassIcon } from "./GlassIcon";
+
 export function Hero() {
-  return (
-    <section id="top" className="relative isolate overflow-clip pt-32 sm:pt-40">
-      {/* Mint cells light up around the pointer; the grid itself listens on the window,
-          so the copy and the scene on top don't block it. */}
-      <div aria-hidden className="absolute inset-0 -z-10">
-        <CursorGrid
-          cellSize={60}
-          color="#2ee6a8"
-          gridColor="#e4ebed"
-          highlight="area"
-          gridStyle="lines"
-          radius={140}
-          holdTime={400}
-          fadeDuration={800}
-          fillOpacity={0.035}
-          maxOpacity={0.4}
-          gridOpacity={0.04}
-          spotlight={0.3}
-          edgeFade={0}
-          clickPulse
-        />
-      </div>
-      <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-surface" />
-      <div className="relative mx-auto max-w-4xl px-5 text-center">
-        <a
-          href={links.repo}
-          className="hero-rise mb-7 inline-flex items-center gap-2 rounded-full border border-line bg-surface-raised/70 py-1 pl-1 pr-3 text-xs text-ink-muted transition-colors hover:text-ink"
-          style={{ "--d": "100ms" } as CSSProperties}
-        >
-          <span className="rounded-full bg-suds px-2 py-0.5 font-semibold text-on-suds">Free</span>
-          Open source, for
-          <span className="flex items-center gap-1.5 text-ink">
-            <OsIcon platform="mac" size={13} />
-            <OsIcon platform="windows" size={11} />
-            <OsIcon platform="linux" size={13} />
-          </span>
-          <span className="sr-only">macOS, Windows and Linux</span>
-        </a>
-        <h1 className="text-[clamp(2.7rem,7.4vw,5.6rem)] font-semibold leading-[0.98] tracking-[-0.055em] text-balance">
-          <span className="hero-rise inline-block" style={{ "--d": "200ms" } as CSSProperties}>
-            Every key,
-          </span>
-          <br />
-          <span className="hero-rise inline-block text-seal" style={{ "--d": "340ms" } as CSSProperties}>
-            a real switch.
-          </span>
-        </h1>
-        <p
-          className="hero-rise mx-auto mt-6 max-w-xl text-[clamp(1rem,1.8vw,1.2rem)] leading-relaxed text-ink-muted text-pretty"
-          style={{ "--d": "480ms" } as CSSProperties}
-        >
-          Clackboard plays a recorded mechanical switch every time a key goes down and comes back up,
-          on any keyboard. 26 switches, stereo like a real desk. Try it on the MacBook below.
-        </p>
-        <div className="hero-rise relative z-20 mt-9 flex justify-center" style={{ "--d": "600ms" } as CSSProperties}>
-          <DownloadButtons />
-        </div>
-        {/* Fixed height, so nothing moves when the count arrives. */}
-        <p
-          className="hero-rise mt-4 flex h-5 items-center justify-center text-xs text-ink-muted"
-          style={{ "--d": "680ms" } as CSSProperties}
-        >
-          <DownloadCount />
-        </p>
-      </div>
-      <div className="hero-rise-scale relative mt-16 px-4 sm:mt-20 sm:px-6" style={{ "--d": "750ms" } as CSSProperties}>
-        <KeyboardScene />
-      </div>
-    </section>
-  );
+  return <section id="top" className="new-hero">
+    <div className="hero-atmosphere" aria-hidden />
+    <KeyboardObjects mode="floating" />
+    <div className="hero-copy">
+      <p className="eyebrow hero-rise">A little care for your keyboard</p>
+      <h1 className="hero-rise">Good to type on.<br /><span>Easy to care for.</span></h1>
+      <p className="hero-description hero-rise">Give every keystroke a sound you love.<br className="hidden sm:block" /> Then lock your keys and give them a proper clean.</p>
+      <div className="hero-actions hero-rise"><DownloadButtons /><a href="#cleaning" className="quiet-link">Meet the cleaning lock</a></div>
+      <p className="hero-meta"><span>Free & open source</span><span>macOS, Windows, Linux</span></p>
+      <p className="hero-count"><DownloadCount /></p>
+    </div>
+    <div className="demo-intro"><span><GlassIcon name="Keyboard" /> Sounds for your everyday keyboard</span><span>Click a keycap. Then type.</span></div>
+    <div className="hero-demo"><KeyboardScene /></div>
+  </section>;
 }

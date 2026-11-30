@@ -1,5 +1,6 @@
 import { kindLabel, links, switches, type Kind } from "@/content/site";
 import { Reveal } from "./Reveal";
+import { GlassIcon } from "./GlassIcon";
 
 const KINDS: { kind: Kind; blurb: string; color: string }[] = [
   { kind: "clicky", blurb: "A sharp click at the bump. Loud, bright, unmistakable.", color: "#5aa9ff" },
@@ -28,12 +29,12 @@ export function Switches() {
         </Reveal>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          {KINDS.map(({ kind, blurb, color }, k) => {
+          {KINDS.map(({ kind, blurb }, k) => {
             const list = switches.filter((s) => s.kind === kind);
             return (
               <Reveal key={kind} variant="scale" delay={k * 90} className="rounded-[28px] border border-line bg-surface-raised/40 p-6">
                 <div className="flex items-center gap-2.5">
-                  <span className="size-2.5 rounded-full" style={{ background: color }} />
+                  <GlassIcon name="Keyboard" />
                   <h3 className="text-lg font-semibold tracking-tight">{kindLabel[kind]}</h3>
                   <span className="ml-auto font-mono text-xs text-ink-muted">{list.length}</span>
                 </div>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { asset, kindLabel, switches, type Kind } from "@/content/site";
 import { keySound, loadPack, setVolume, unlockSound } from "@/lib/sound";
 import { BatteryGlyph, ControlCentreGlyph, DOCK, SearchGlyph, TrashIcon, WifiGlyph } from "./MacIcons";
+import { KeyboardObjects, type CapChoice } from "./KeyboardObjects";
 import "./MacScene.css";
 
 // A MacBook you can type on. Until the visitor does anything it types a few lines by itself,
@@ -40,6 +41,9 @@ for (const row of ROWS) {
 }
 
 const DEMO = switches.filter((s): s is typeof s & { demo: string } => Boolean(s.demo));
+const CAP_COLORS = ["#9cbdcf", "#d7d9cf", "#c9b394", "#d6c7a8", "#4a5654", "#cfcec0", "#b9ceb6", "#c6b9d5"];
+const CAP_LABELS = ["MX Blue", "Model M", "Typewriter", "Holy Panda", "EG Oreo", "NK Cream", "MX Red", "Topre"];
+const CAP_CHOICES: CapChoice[] = DEMO.map((s, i) => ({ id: s.demo, label: CAP_LABELS[i], color: CAP_COLORS[i], legend: ["B", "M", "T", "H", "O", "C", "R", "P"][i] }));
 const KIND_COLOR: Record<Kind, string> = { clicky: "#5aa9ff", tactile: "#c9a2ff", linear: "#ff8a8a", topre: "#ffd36e" };
 
 // What the MacBook types by itself before anyone touches it.
@@ -55,6 +59,7 @@ export function KeyboardScene() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [pulse, setPulse] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [vol, setVol] = useState(70);
 
   const keyRefs = useRef<Record<string, HTMLSpanElement | null>>({});
@@ -104,16 +109,18 @@ export function KeyboardScene() {
       packRef.current = id;
       setPack(id);
       setLoading(true);
+      setLoadError(false);
       loadPack(id)
-        .catch(() => {})
-        .finally(() => {
+        .then(() => {
+          if (packRef.current !== id) return;
           setLoading(false);
           // A short phrase, so the new switch is heard straight away.
           "clack clack".split("").forEach((ch, i) => {
             setTimeout(() => press(codeFor(ch), ch), i * 90);
             setTimeout(() => release(codeFor(ch)), i * 90 + 55);
           });
-        });
+        })
+        .catch(() => { if (packRef.current === id) { setLoading(false); setLoadError(true); } });
     },
     [goLive, press, release],
   );
@@ -132,13 +139,14 @@ export function KeyboardScene() {
     const typing = (t: EventTarget | null) =>
       t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
     const down = (e: KeyboardEvent) => {
-      if (e.repeat || !e.code || typing(e.target)) return;
+      if (e.repeat || !e.code || !inView.current || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Tab|Escape)$/.test(e.code)) return;
       if (!liveRef.current) {
         if (!inView.current) return;
         goLive();
       }
       // While typing on the demo, Space and the quick-find keys shouldn't scroll or search.
       if (inView.current && !e.ctrlKey && !e.metaKey && ["Space", "Quote", "Slash"].includes(e.code)) e.preventDefault();
+      unlockSound();
       press(e.code, e.key.length === 1 && !e.ctrlKey && !e.metaKey ? e.key : null);
     };
     const up = (e: KeyboardEvent) => {
@@ -384,40 +392,13 @@ export function KeyboardScene() {
         </div>
       </figure>
 
-      <div className="mt-8 flex flex-col items-center gap-4">
-        <div role="radiogroup" aria-label="Switch" className="flex flex-wrap justify-center gap-2">
-          {DEMO.map((s) => (
-            <button
-              key={s.demo}
-              type="button"
-              role="radio"
-              aria-checked={s.demo === pack}
-              onClick={() => choose(s.demo)}
-              className={`inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors ${
-                s.demo === pack ? "border-seal bg-suds text-on-suds" : "border-line bg-surface-raised/60 text-ink-muted hover:text-ink"
-              }`}
-            >
-              <span className="size-2 rounded-full" style={{ background: KIND_COLOR[s.kind] }} />
-              {s.name}
-            </button>
-          ))}
-        </div>
-        <label className="flex items-center gap-3 text-xs text-ink-muted">
-          Volume
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={vol}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setVol(v);
-              setVolume(v / 100);
-            }}
-            className="w-32 accent-[var(--seal)]"
-          />
-        </label>
-      </div>
+      <KeyboardObjects mode="gallery" choices={CAP_CHOICES} active={pack} onChoose={choose} />
+      <label className="demo-volume">
+        <svg viewBox="0 0 24 24" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="none" stroke="currentColor" strokeWidth="1.3"/><path d="M16 8a6 6 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg>
+        <span>Volume</span><input type="range" min={0} max={100} value={vol} onChange={e => { const v = Number(e.target.value); setVol(v); setVolume(v / 100); }} />
+        <span>{vol}%</span>
+      </label>
+      <p className="demo-note" role="status">{loadError ? "Couldn’t load this recording. Select the keycap to try again." : loading ? "Loading switch recording…" : `${current.name} · ${kindLabel[current.kind]} · 8 to try here, 26 in the app`}</p>
     </div>
   );
 }

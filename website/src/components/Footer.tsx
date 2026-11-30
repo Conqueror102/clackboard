@@ -1,12 +1,14 @@
 import Image from "next/image";
 import { links, asset } from "@/content/site";
 import { Reveal } from "./Reveal";
+import { FooterKeyboard } from "./FooterKeyboard";
 
 const columns = [
   {
     title: "Product",
     items: [
-      { label: "How it works", href: "#how" },
+      { label: "The app", href: "#how" },
+      { label: "Keyboard cleaning", href: "#cleaning" },
       { label: "Switches", href: "#switches" },
       { label: "Download", href: "#download" },
       { label: "FAQ", href: "#faq" },
@@ -43,7 +45,7 @@ export function Footer() {
             Clackboard
           </a>
           <p className="mt-4 max-w-56 text-sm leading-relaxed text-ink-muted">
-            A real switch sound for every key you press, on any keyboard.
+            A sound for every keystroke. A fresh start for every keyboard.
           </p>
         </Reveal>
         {columns.map((c, i) => (
@@ -65,6 +67,7 @@ export function Footer() {
         <span>© 2026 the Clackboard contributors · Built on Hushboard by Tekcify (MIT)</span>
         <span>Switch sounds from Mechvibes, kbsim, Keyboard Sounds and bucklespring</span>
       </div>
+      <FooterKeyboard />
     </footer>
   );
 }

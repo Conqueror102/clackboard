@@ -29,8 +29,9 @@ export function Header({ star }: { star: ReactNode }) {
           <span className="text-[1.05rem]">Clackboard</span>
         </a>
         <nav aria-label="Main" className="hidden items-center gap-7 text-sm text-ink-muted sm:flex">
-          <a className="transition-colors hover:text-ink" href="#how">How it works</a>
-          <a className="transition-colors hover:text-ink" href="#switches">Switches</a>
+          <a className="transition-colors hover:text-ink" href="#top">Sounds</a>
+          <a className="transition-colors hover:text-ink" href="#cleaning">Cleaning</a>
+          <a className="transition-colors hover:text-ink" href="#how">The app</a>
           <a className="transition-colors hover:text-ink" href="#faq">FAQ</a>
           <a className="transition-colors hover:text-ink" href={links.repo}>GitHub</a>
         </nav>

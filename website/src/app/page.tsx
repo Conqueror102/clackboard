@@ -3,11 +3,10 @@ import { FinalCta } from "@/components/FinalCta";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
-import { HowItWorks } from "@/components/HowItWorks";
+import { Features } from "@/components/Features";
 import { PlatformStrip } from "@/components/PlatformStrip";
 import { StarButton } from "@/components/StarButton";
 import { Switches } from "@/components/Switches";
-import { WhyGrid } from "@/components/WhyGrid";
 
 export default function Home() {
   return (
@@ -16,9 +15,8 @@ export default function Home() {
       <main className="flex-1">
         <Hero />
         <PlatformStrip />
-        <HowItWorks />
+        <Features />
         <Switches />
-        <WhyGrid />
         <Faq />
         <FinalCta />
       </main>

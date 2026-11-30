@@ -38,7 +38,7 @@
   --color-caution: var(--caution);
   --color-key-face: var(--key-face);
   --color-key-edge: var(--key-edge);
-  --font-sans: var(--font-onest);
+  --font-sans: var(--font-outfit);
   --font-mono: var(--font-jetbrains-mono);
 
   /* FAQ scroller rows. The duration comes from each row's --scroll-duration. */

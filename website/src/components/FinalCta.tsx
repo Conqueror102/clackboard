@@ -11,10 +11,10 @@ export function FinalCta() {
         id="download-title"
         className="mx-auto max-w-2xl text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[1.1] tracking-[-0.045em]"
       >
-        Hear your keyboard for real.
+        A little more joy. A little less dust.
       </Reveal>
       <Reveal as="p" delay={100} className="mx-auto mt-4 max-w-xl text-ink-muted">
-        26 switches, press and release sounds, stereo like a real desk. Free, open source, and it never records what you type.
+        Your favourite switch sounds and a keyboard cleaning lock. One small app, free for your everyday desk.
       </Reveal>
       <Reveal delay={200} className="relative z-20 mt-8 flex justify-center">
         <DownloadButtons />
