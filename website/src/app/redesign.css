@@ -171,3 +171,18 @@ body { background:#000; }
 
 /* The laptop keeps its desktop wallpaper; the surrounding page stays black. */
 .demo-aura { display:none; }
+
+/* Compact keycaps unfold into their own mechanisms. */
+.objects-gallery { height:255px; margin-top:8px; }
+.cap-controls { grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:1fr; }
+.cap-choice { padding:0 3px 8px; }
+.cap-choice::before { inset:0 7px; }
+.cap-label { font-size:.875rem; }
+.cap-mechanism { font-size:.75rem; }
+.laptop-stage { position:relative; width:100%; aspect-ratio:1.24; }
+.laptop-stage>canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; }
+.laptop-fallback { position:absolute; inset:0; overflow:hidden; }
+.laptop-stage[data-ready=true] .laptop-fallback { display:none; }
+.laptop-app-control { position:absolute; right:12%; bottom:1.2%; border:1px solid #343a3b; border-radius:6px; background:#0c1010cc; color:#abb8b2; padding:5px 9px; font-size:.75rem; }
+.laptop-app-control:hover { color:var(--seal); border-color:#62766d; }
+@media(max-width:599px) { .objects-gallery { height:400px; max-width:470px; } .cap-controls { grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); } .cap-choice { padding-bottom:4px; } .cap-label { font-size:.78rem; } .cap-mechanism { font-size:.66rem; } .switch-caption { gap:3px; } .laptop-stage { aspect-ratio:1.18; } .laptop-app-control { font-size:.7rem; padding:4px 7px; right:5%; bottom:0; } }

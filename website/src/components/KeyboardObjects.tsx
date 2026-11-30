@@ -10,8 +10,9 @@ type Props = { mode: "floating" | "gallery" | "keyboard"; choices?: CapChoice[];
 // tapered walls and a shallow dish, rather than a textured cube.
 export function KeyboardObjects({ mode, choices = [], active, onChoose, className = "", cleaning = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const current = useRef({ active, onChoose, choices });
-  current.current = { active, onChoose, choices };
+  const [revealedId, setRevealedId] = useState<string | null>(null);
+  const current = useRef({ active, onChoose, choices, revealedId });
+  current.current = { active, onChoose, choices, revealedId };
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -99,7 +100,7 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
         legend.rotation.x = -Math.PI / 2; legend.position.set(0, 0.565, -0.035); group.add(legend);
         caps.push({ group, mesh, id: code, base: 0, index }); return group;
       };
-      const mechanisms: { id: string; animate: (travel: number, reveal: number) => void; travel: number; reveal: number }[] = [];
+      const mechanisms: { id: string; animate: (travel: number, reveal: number) => void; travel: number; reveal: number; cover: Three.Group; body: Three.Group; coverMaterials: Three.Material[]; bodyMaterials: { mat: Three.Material; opacity: number; transparent: boolean; depthWrite: boolean }[] }[] = [];
       const isBoard = mode === "keyboard";
       if (mode === "floating") {
         const a = addCap("esc", "Escape", colors.ivory, -5.1, 0, 1, 0); a.scale.setScalar(1.25); a.rotation.set(0.1, -0.4, -0.2);
@@ -110,9 +111,16 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
         if (cancelled) { resources.forEach(r => r.dispose()); renderer.dispose(); renderer.domElement.remove(); return; }
         current.current.choices.forEach((choice, i) => {
           const model = createSwitchModel(choice.id);
-          root.add(model.group);
-          caps.push({ group: model.group, id: choice.id, base: 0, index: i });
-          mechanisms.push({ id: choice.id, animate: model.animate, travel: 0, reveal: 0 });
+          const holder = new T.Group(); holder.scale.setScalar(0.73); root.add(holder);
+          const cover = addCap(choice.legend, choice.id, choice.color, 0, 0, 1, i);
+          caps.pop(); root.remove(cover); holder.add(cover); cover.scale.setScalar(1.45);
+          holder.add(model.group); model.group.visible = false;
+          caps.push({ group: holder, id: choice.id, base: 0, index: i });
+          const coverMaterials: Three.Material[] = [];
+          const bodyMaterials: { mat: Three.Material; opacity: number; transparent: boolean; depthWrite: boolean }[] = [];
+          cover.traverse(o => { if (o instanceof T.Mesh) { const list = Array.isArray(o.material) ? o.material : [o.material]; list.forEach(m => { if (!coverMaterials.includes(m)) { m.transparent = true; coverMaterials.push(m); } }); } });
+          model.group.traverse(o => { if (o instanceof T.Mesh) { const list = Array.isArray(o.material) ? o.material : [o.material]; list.forEach(m => { if (!bodyMaterials.some(v => v.mat === m)) bodyMaterials.push({ mat:m, opacity:m.opacity, transparent:m.transparent, depthWrite:m.depthWrite }); }); } });
+          mechanisms.push({ id: choice.id, animate: model.animate, travel: 0, reveal: 0, cover, body:model.group, coverMaterials, bodyMaterials });
           resources.push({ dispose: model.dispose });
         });
       } else {
@@ -137,7 +145,7 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
         root.rotation.y = cleaning ? -0.12 : -0.04;
       }
       let visible = true, pointerX = 0, pointerY = 0;
-      let hoveredId: string | null = null, pointerPressedId: string | null = null;
+      let hoveredId: string | null = null, pointerPressedId: string | null = null, focusedId: string | null = null;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
       const pressed = new Set<string>();
       const down = (e: KeyboardEvent) => { if (!(e.target instanceof HTMLElement) || !e.target.closest("input,textarea,select,[contenteditable=true]")) pressed.add(e.code); };
@@ -147,21 +155,23 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
       const leave = () => { pointerX = pointerY = 0; hoveredId = null; pointerPressedId = null; };
       const pointerDown = (e: PointerEvent) => { pointerPressedId = e.target instanceof HTMLElement ? e.target.closest<HTMLButtonElement>("[data-switch-id]")?.dataset.switchId ?? null : null; };
       const pointerUp = () => { pointerPressedId = null; };
+      const focusIn = (e: FocusEvent) => { focusedId = e.target instanceof HTMLElement && e.target.matches(":focus-visible") ? e.target.closest<HTMLButtonElement>("[data-switch-id]")?.dataset.switchId ?? null : null; };
+      const focusOut = () => { focusedId = null; };
       container.addEventListener("pointermove", move); container.addEventListener("pointerleave", leave);
-      if (mode === "gallery") { container.addEventListener("pointerdown", pointerDown); window.addEventListener("pointerup", pointerUp); window.addEventListener("pointercancel", pointerUp); }
+      if (mode === "gallery") { container.addEventListener("pointerdown", pointerDown); container.addEventListener("focusin", focusIn); container.addEventListener("focusout", focusOut); window.addEventListener("pointerup", pointerUp); window.addEventListener("pointercancel", pointerUp); }
       if (isBoard && !cleaning) { window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("blur", blur); }
       const resize = () => {
         const w = container.clientWidth, h = container.clientHeight;
         if (!w || !h) return;
         renderer.setSize(w, h);
-        const width = mode === "floating" ? 15 : isBoard ? (w < 600 ? 19 : 18.5) : w < 600 ? 5.4 : 11;
+        const width = mode === "floating" ? 15 : isBoard ? (w < 600 ? 19 : 18.5) : w < 600 ? 7.4 : 13.8;
         const height = width * h / w;
         camera.left = -width / 2; camera.right = width / 2; camera.top = height / 2; camera.bottom = -height / 2; camera.updateProjectionMatrix();
         if (mode === "gallery") caps.forEach((cap, i) => {
-          const columns = w < 600 ? 2 : 4;
+          const columns = w < 600 ? 4 : 8;
           const rows = Math.ceil(caps.length / columns);
-          cap.group.position.x = (i % columns - (columns - 1) / 2) * 2.7;
-          cap.group.position.z = (Math.floor(i / columns) - (rows - 1) / 2) * 5.4;
+          cap.group.position.x = (i % columns - (columns - 1) / 2) * (w < 600 ? 1.85 : 1.65);
+          cap.group.position.z = (Math.floor(i / columns) - (rows - 1) / 2) * 5.5;
         });
         if (mode === "floating") caps.forEach((cap, i) => {
           cap.group.visible = w >= 1000 || i < 2;
@@ -182,15 +192,30 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
           } else if (mode === "gallery") {
             const selected = current.current.active === cap.id;
             const hovering = hoveredId === cap.id;
-            const target = 0.24 + (hovering ? 0.10 : selected ? 0.04 : 0);
+            const target = 0.12 + (hovering ? 0.05 : 0);
             cap.group.position.y += (target - cap.group.position.y) * 0.16;
             const turn = -0.45 + (hovering && !reduced.matches ? pointerX * 0.9 : 0);
             cap.group.rotation.y += (turn - cap.group.rotation.y) * 0.12;
             const mechanism = mechanisms[cap.index];
             const travel = pointerPressedId === cap.id ? 1 : selected ? 0.12 : 0;
             mechanism.travel += (travel - mechanism.travel) * 0.28;
-            mechanism.reveal += ((hovering ? 1 : 0) - mechanism.reveal) * 0.10;
-            mechanism.animate(mechanism.travel, mechanism.reveal);
+            const open = hovering || focusedId === cap.id || current.current.revealedId === cap.id;
+            mechanism.reveal += ((open ? 1 : 0) - mechanism.reveal) * (reduced.matches ? 1 : 0.15);
+            const r = mechanism.reveal;
+            mechanism.cover.position.y = r * 1.65 - mechanism.travel * 0.08;
+            mechanism.cover.rotation.z = -r * 0.12;
+            mechanism.cover.visible = r < 0.99;
+            mechanism.coverMaterials.forEach(m => { m.opacity = Math.max(0, 1-r*1.35); });
+            mechanism.body.visible = r > 0.01;
+            mechanism.body.scale.setScalar(0.80 + r * 0.20);
+            mechanism.bodyMaterials.forEach(({mat,opacity,transparent,depthWrite}) => {
+              const fading = r < 0.985;
+              const nextTransparent = fading || transparent;
+              if (mat.transparent !== nextTransparent) { mat.transparent = nextTransparent; mat.needsUpdate = true; }
+              mat.depthWrite = fading ? false : depthWrite;
+              mat.opacity = opacity * Math.min(1,r*1.8);
+            });
+            mechanism.animate(mechanism.travel, r);
           } else {
             const target = pressed.has(cap.id) ? -0.19 : 0;
             cap.group.position.y += (target - cap.group.position.y) * 0.35;
@@ -203,7 +228,7 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
       dispose = () => {
         renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect();
         container.removeEventListener("pointermove", move); container.removeEventListener("pointerleave", leave);
-        container.removeEventListener("pointerdown", pointerDown); window.removeEventListener("pointerup", pointerUp); window.removeEventListener("pointercancel", pointerUp);
+        container.removeEventListener("pointerdown", pointerDown); container.removeEventListener("focusin", focusIn); container.removeEventListener("focusout", focusOut); window.removeEventListener("pointerup", pointerUp); window.removeEventListener("pointercancel", pointerUp);
         window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur);
         resources.forEach(r => r.dispose()); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
       };
@@ -217,7 +242,7 @@ export function KeyboardObjects({ mode, choices = [], active, onChoose, classNam
   return <div ref={host} className={`keyboard-objects objects-${mode} ${className}`} data-ready={ready}>
     {!ready && mode === "keyboard" && <div className="board-fallback" aria-hidden>{"QWERTYUIOPASDFGHJKLZXCVBNM".split("").map((k, i) => <span key={i}>{k}</span>)}</div>}
     {mode === "gallery" && <div className="cap-controls" role="group" aria-label="Choose a switch sound">
-      {choices.map(choice => <button type="button" key={choice.id} aria-pressed={choice.id === active} aria-label={choice.label} data-switch-id={choice.id} onClick={() => onChoose?.(choice.id)} className="cap-choice">
+      {choices.map(choice => <button type="button" key={choice.id} aria-pressed={choice.id === active} aria-label={choice.label} data-switch-id={choice.id} title={`Look inside ${choice.label}`} onClick={(event) => { setRevealedId(id => id === choice.id ? null : choice.id); onChoose?.(choice.id); if (event.detail > 0) event.currentTarget.blur(); }} className="cap-choice">
         {!ready && <span className="cap-fallback" style={{ background: choice.color }} aria-hidden>{choice.legend}</span>}
         <span className="switch-caption"><span className="cap-label">{choice.label}</span><span className="cap-mechanism">{choice.mechanism}</span></span>
       </button>)}

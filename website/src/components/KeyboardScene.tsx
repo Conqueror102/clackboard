@@ -6,6 +6,8 @@ import { asset, kindLabel, switches, type Kind } from "@/content/site";
 import { keySound, loadPack, setVolume, unlockSound } from "@/lib/sound";
 import { BatteryGlyph, ControlCentreGlyph, DOCK, SearchGlyph, TrashIcon, WifiGlyph } from "./MacIcons";
 import { KeyboardObjects, type CapChoice } from "./KeyboardObjects";
+import { MacBookModel } from "./MacBookModel";
+import { LAPTOP_ROWS } from "@/lib/laptop-layout";
 import "./MacScene.css";
 
 // A MacBook you can type on. Until the visitor does anything it types a few lines by itself,
@@ -14,15 +16,7 @@ import "./MacScene.css";
 // shows which switch is playing. Like the app, it only uses which key moved.
 
 // [label, width, kind, code]. Widths are relative within a row, like real keycaps.
-type Key = [string, number, ("fn" | "small" | "touch" | "arrows")?, string?];
-const ROWS: Key[][] = [
-  [["esc", 1.5, "fn", "Escape"], ...Array.from({ length: 12 }, (_, i): Key => [`F${i + 1}`, 1, "fn", `F${i + 1}`]), ["", 1, "touch"]],
-  [["`", 1, undefined, "Backquote"], ["1", 1, undefined, "Digit1"], ["2", 1, undefined, "Digit2"], ["3", 1, undefined, "Digit3"], ["4", 1, undefined, "Digit4"], ["5", 1, undefined, "Digit5"], ["6", 1, undefined, "Digit6"], ["7", 1, undefined, "Digit7"], ["8", 1, undefined, "Digit8"], ["9", 1, undefined, "Digit9"], ["0", 1, undefined, "Digit0"], ["-", 1, undefined, "Minus"], ["=", 1, undefined, "Equal"], ["delete", 1.5, "small", "Backspace"]],
-  [["tab", 1.5, "small", "Tab"], ["Q", 1, undefined, "KeyQ"], ["W", 1, undefined, "KeyW"], ["E", 1, undefined, "KeyE"], ["R", 1, undefined, "KeyR"], ["T", 1, undefined, "KeyT"], ["Y", 1, undefined, "KeyY"], ["U", 1, undefined, "KeyU"], ["I", 1, undefined, "KeyI"], ["O", 1, undefined, "KeyO"], ["P", 1, undefined, "KeyP"], ["[", 1, undefined, "BracketLeft"], ["]", 1, undefined, "BracketRight"], ["\\", 1, undefined, "Backslash"]],
-  [["caps", 1.8, "small", "CapsLock"], ["A", 1, undefined, "KeyA"], ["S", 1, undefined, "KeyS"], ["D", 1, undefined, "KeyD"], ["F", 1, undefined, "KeyF"], ["G", 1, undefined, "KeyG"], ["H", 1, undefined, "KeyH"], ["J", 1, undefined, "KeyJ"], ["K", 1, undefined, "KeyK"], ["L", 1, undefined, "KeyL"], [";", 1, undefined, "Semicolon"], ["'", 1, undefined, "Quote"], ["return", 1.7, "small", "Enter"]],
-  [["shift", 2.3, "small", "ShiftLeft"], ["Z", 1, undefined, "KeyZ"], ["X", 1, undefined, "KeyX"], ["C", 1, undefined, "KeyC"], ["V", 1, undefined, "KeyV"], ["B", 1, undefined, "KeyB"], ["N", 1, undefined, "KeyN"], ["M", 1, undefined, "KeyM"], [",", 1, undefined, "Comma"], [".", 1, undefined, "Period"], ["/", 1, undefined, "Slash"], ["shift", 2.3, "small", "ShiftRight"]],
-  [["fn", 1, "small", "Fn"], ["⌃", 1, undefined, "ControlLeft"], ["⌥", 1, undefined, "AltLeft"], ["⌘", 1.25, undefined, "MetaLeft"], ["space", 5.2, "small", "Space"], ["⌘", 1.25, undefined, "MetaRight"], ["⌥", 1, undefined, "AltRight"], ["◀", 1, undefined, "ArrowLeft"], ["▲▼", 1, "arrows"], ["▶", 1, undefined, "ArrowRight"]],
-];
+const ROWS = LAPTOP_ROWS;
 
 // Where each key sits across the keyboard, for stereo: -1 (left) … 1 (right), kept off the edges.
 const PAN = new Map<string, number>();
@@ -65,6 +59,7 @@ export function KeyboardScene() {
 
   const keyRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const held = useRef(new Set<string>());
+  const visualKeys = useRef(new Set<string>());
   const liveRef = useRef(false);
   const packRef = useRef(pack);
   const sceneRef = useRef<HTMLElement>(null);
@@ -73,6 +68,7 @@ export function KeyboardScene() {
   const current = DEMO.find((s) => s.demo === pack) ?? DEMO[0];
 
   const light = (code: string, on: boolean) => {
+    if (on) visualKeys.current.add(code); else visualKeys.current.delete(code);
     keyRefs.current[code]?.classList.toggle("on", on);
   };
 
@@ -140,6 +136,7 @@ export function KeyboardScene() {
     const typing = (t: EventTarget | null) =>
       t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
     const down = (e: KeyboardEvent) => {
+      if (["Space", "Enter"].includes(e.code) && e.target instanceof HTMLElement && e.target.closest("button,a,summary,[role=switch]")) return;
       if (e.repeat || !e.code || !inView.current || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Tab|Escape)$/.test(e.code)) return;
       if (!liveRef.current) {
         if (!inView.current) return;
@@ -232,8 +229,11 @@ export function KeyboardScene() {
   return (
     <div className="relative z-10 mx-auto w-full max-w-[56rem]">
       <div aria-hidden className="demo-aura absolute -inset-x-16 -top-10 bottom-10 -z-10 bg-[radial-gradient(ellipse_at_50%_35%,#2ee6a82a,transparent_62%)] blur-2xl" />
+      <MacBookModel text={text} live={live} packName={current.name} loading={loading} panelOpen={panelOpen}
+        activeKeys={visualKeys} sceneRef={sceneRef} choices={DEMO.map(s => ({ id:s.demo, name:s.name }))}
+        onActivate={goLive} onPress={(code,ch) => { goLive(); press(code,ch); }} onRelease={release}
+        onTogglePanel={() => { goLive(); setPanelOpen(v => !v); }} onChoose={id => { choose(id); setPanelOpen(false); }}>
       <figure
-        ref={sceneRef}
         data-cursor-grid-ignore
         className="mac"
         aria-label="A MacBook you can type on: press keys to hear the selected switch"
@@ -392,8 +392,9 @@ export function KeyboardScene() {
           </div>
         </div>
       </figure>
+      </MacBookModel>
 
-      <div className="switch-gallery-heading"><p>The character beneath the keycap.</p><span>Hover to explore. Press to listen.</span></div>
+      <div className="switch-gallery-heading"><p>The character beneath the keycap.</p><span>Hover or tap to look inside. Press to listen.</span></div>
       <KeyboardObjects mode="gallery" choices={CAP_CHOICES} active={pack} onChoose={choose} />
       <p className="switch-illustration-note">Illustrated switch mechanisms · recordings from real keyboards</p>
       <label className="demo-volume">
