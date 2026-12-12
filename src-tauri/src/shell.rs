@@ -167,6 +167,9 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
             .initialization_script("window.__HB_SHELL = 'window';")
             .inner_size(420.0, 640.0)
             .min_inner_size(380.0, 520.0)
+            // Built hidden: setup shows it on a normal launch, and a login launch
+            // (Start at login) stays quietly in the tray instead of popping up.
+            .visible(false)
             .build()?;
         // Closing the window hides it to the tray instead of quitting: sounds and the lock
         // are background work, and Open/Quit live in the tray menu. The setting turns this

@@ -65,6 +65,9 @@ struct Inner {
     tray_phase: Phase,
     /// Linux: closing the window hides it to the tray instead of quitting.
     keep_in_tray: bool,
+    /// Linux: the window was visible when this lock began, so unlock may bring it back.
+    /// A lock started from the tray with the window hidden must not pop it up at unlock.
+    main_was_visible: bool,
     detect_on: bool,
     monitor: Option<keylock::Monitor>,
     monitor_error: Option<String>,
@@ -189,7 +192,7 @@ fn close_overlays(app: &AppHandle) {
 /// End a lock or an arming countdown. Safe to call from any thread except the keylock thread.
 fn finish(app: &AppHandle, error: Option<String>) {
     let state = app.state::<AppState>();
-    let (lock, was_locked, generation) = {
+    let (lock, was_locked, generation, main_was_visible) = {
         let mut inner = state.0.lock().unwrap();
         let was_locked = inner.phase == Phase::Locked;
         inner.generation += 1;
@@ -204,7 +207,7 @@ fn finish(app: &AppHandle, error: Option<String>) {
         inner.error = error.clone();
         let lock = inner.lock.take();
         emit_state(app, &mut inner);
-        (lock, was_locked, inner.generation)
+        (lock, was_locked, inner.generation, inner.main_was_visible)
     };
     // Release outside the mutex: on macOS this joins the event-tap thread.
     drop(lock);
@@ -233,7 +236,9 @@ fn finish(app: &AppHandle, error: Option<String>) {
         // Cancelled while arming.
         shell::close_islands(app);
     }
-    if !shell::uses_panel() {
+    // Linux: bring the window back only if it was up when the lock began. A tray-started
+    // lock with the window hidden in the tray unlocks without stealing focus.
+    if !shell::uses_panel() && main_was_visible {
         if let Some(main) = app.get_webview_window("main") {
             let _ = main.show();
             let _ = main.set_focus();
@@ -464,11 +469,18 @@ fn begin_lock(
     device_ids: Vec<String>,
     cover_screen: bool,
 ) -> Result<StatePayload, String> {
+    // Remember whether the Linux window is up, so unlock only brings back what was there.
+    let main_was_visible = !shell::uses_panel()
+        && app
+            .get_webview_window("main")
+            .and_then(|w| w.is_visible().ok())
+            .unwrap_or(false);
     let state = app.state::<AppState>();
     let mut inner = state.0.lock().unwrap();
     if inner.phase != Phase::Idle {
         return Err("A lock is already running".into());
     }
+    inner.main_was_visible = main_was_visible;
     inner.generation += 1;
     inner.phase = Phase::Arming;
     inner.error = None;
@@ -786,6 +798,7 @@ pub fn run() {
             prefs: Prefs::default(),
             tray_phase: Phase::Idle,
             keep_in_tray: true,
+            main_was_visible: false,
             detect_on: false,
             monitor: None,
             monitor_error: None,
