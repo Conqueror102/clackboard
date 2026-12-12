@@ -310,6 +310,8 @@ pub fn show_panel_when_loaded(app: &AppHandle) {
     }
 }
 
+/// macOS: clicking the Dock icon / relaunching while running.
+#[cfg(target_os = "macos")]
 pub fn reopen(app: &AppHandle) {
     if let Some(welcome) = app.get_webview_window("welcome") {
         let _ = welcome.show();
@@ -540,9 +542,7 @@ fn island_scale(prefs: &IslandPrefs) -> f64 {
 }
 
 fn island_width(prefs: &IslandPrefs) -> f64 {
-    let default = if cfg!(target_os = "macos") {
-        480.0
-    } else if cfg!(windows) {
+    let default = if cfg!(any(target_os = "macos", windows)) {
         480.0
     } else {
         580.0
