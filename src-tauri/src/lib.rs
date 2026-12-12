@@ -762,6 +762,11 @@ fn quit_app(app: AppHandle) {
 
 pub fn run() {
     tauri::Builder::default()
+        // First, per the plugin's docs: a second launch must hand off before anything
+        // else starts a listener. It opens the running app's panel/window instead.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            shell::show_panel(app);
+        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
