@@ -63,6 +63,8 @@ struct Inner {
     prefs: Prefs,
     /// Phase the tray icon last showed.
     tray_phase: Phase,
+    /// Linux: closing the window hides it to the tray instead of quitting.
+    keep_in_tray: bool,
     detect_on: bool,
     monitor: Option<keylock::Monitor>,
     monitor_error: Option<String>,
@@ -585,6 +587,45 @@ fn save_detect(app: &AppHandle, enabled: bool) {
     }
 }
 
+/// "Keep running in the tray when the window closes" (Linux). On by default: the app's job is
+/// to run in the background, and the tray menu is where Open and Quit live. Stock GNOME hides
+/// tray icons, so the setting exists for desktops where a hidden window would be stranded.
+fn keep_in_tray_flag(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_data_dir().ok().map(|dir| dir.join("keep-in-tray"))
+}
+
+fn load_keep_in_tray(app: &AppHandle) -> bool {
+    keep_in_tray_flag(app)
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .map(|text| text.trim() != "off")
+        .unwrap_or(true)
+}
+
+fn save_keep_in_tray(app: &AppHandle, enabled: bool) {
+    if let Some(path) = keep_in_tray_flag(app) {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, if enabled { "on" } else { "off" });
+    }
+}
+
+pub(crate) fn keep_in_tray(app: &AppHandle) -> bool {
+    app.state::<AppState>().0.lock().unwrap().keep_in_tray
+}
+
+#[tauri::command]
+fn get_keep_in_tray(app: AppHandle) -> bool {
+    keep_in_tray(&app)
+}
+
+#[tauri::command]
+fn set_keep_in_tray(app: AppHandle, enabled: bool) -> bool {
+    save_keep_in_tray(&app, enabled);
+    app.state::<AppState>().0.lock().unwrap().keep_in_tray = enabled;
+    enabled
+}
+
 fn detect_info(app: &AppHandle) -> DetectInfo {
     let state = app.state::<AppState>();
     let inner = state.0.lock().unwrap();
@@ -739,6 +780,7 @@ pub fn run() {
             error: None,
             prefs: Prefs::default(),
             tray_phase: Phase::Idle,
+            keep_in_tray: true,
             detect_on: false,
             monitor: None,
             monitor_error: None,
@@ -749,6 +791,7 @@ pub fn run() {
             shell::init_platform(app);
             shell::load_island_prefs(app.handle());
             app.state::<AppState>().0.lock().unwrap().detect_on = load_detect(app.handle());
+            app.state::<AppState>().0.lock().unwrap().keep_in_tray = load_keep_in_tray(app.handle());
             shell::create_main_window(app.handle())?;
             shell::create_tray(app.handle())?;
             let first_run = !welcomed(app.handle());
@@ -789,6 +832,8 @@ pub fn run() {
             get_island_prefs,
             get_auto_detect,
             set_auto_detect,
+            get_keep_in_tray,
+            set_keep_in_tray,
             set_island_prefs,
             preview_island,
             island_previewing,
