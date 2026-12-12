@@ -63,6 +63,11 @@ struct Inner {
     prefs: Prefs,
     /// Phase the tray icon last showed.
     tray_phase: Phase,
+    /// Linux: closing the window hides it to the tray instead of quitting.
+    keep_in_tray: bool,
+    /// Linux: the window was visible when this lock began, so unlock may bring it back.
+    /// A lock started from the tray with the window hidden must not pop it up at unlock.
+    main_was_visible: bool,
     detect_on: bool,
     monitor: Option<keylock::Monitor>,
     monitor_error: Option<String>,
@@ -187,7 +192,7 @@ fn close_overlays(app: &AppHandle) {
 /// End a lock or an arming countdown. Safe to call from any thread except the keylock thread.
 fn finish(app: &AppHandle, error: Option<String>) {
     let state = app.state::<AppState>();
-    let (lock, was_locked, generation) = {
+    let (lock, was_locked, generation, main_was_visible) = {
         let mut inner = state.0.lock().unwrap();
         let was_locked = inner.phase == Phase::Locked;
         inner.generation += 1;
@@ -202,7 +207,7 @@ fn finish(app: &AppHandle, error: Option<String>) {
         inner.error = error.clone();
         let lock = inner.lock.take();
         emit_state(app, &mut inner);
-        (lock, was_locked, inner.generation)
+        (lock, was_locked, inner.generation, inner.main_was_visible)
     };
     // Release outside the mutex: on macOS this joins the event-tap thread.
     drop(lock);
@@ -231,7 +236,9 @@ fn finish(app: &AppHandle, error: Option<String>) {
         // Cancelled while arming.
         shell::close_islands(app);
     }
-    if !shell::uses_panel() {
+    // Linux: bring the window back only if it was up when the lock began. A tray-started
+    // lock with the window hidden in the tray unlocks without stealing focus.
+    if !shell::uses_panel() && main_was_visible {
         if let Some(main) = app.get_webview_window("main") {
             let _ = main.show();
             let _ = main.set_focus();
@@ -462,11 +469,18 @@ fn begin_lock(
     device_ids: Vec<String>,
     cover_screen: bool,
 ) -> Result<StatePayload, String> {
+    // Remember whether the Linux window is up, so unlock only brings back what was there.
+    let main_was_visible = !shell::uses_panel()
+        && app
+            .get_webview_window("main")
+            .and_then(|w| w.is_visible().ok())
+            .unwrap_or(false);
     let state = app.state::<AppState>();
     let mut inner = state.0.lock().unwrap();
     if inner.phase != Phase::Idle {
         return Err("A lock is already running".into());
     }
+    inner.main_was_visible = main_was_visible;
     inner.generation += 1;
     inner.phase = Phase::Arming;
     inner.error = None;
@@ -583,6 +597,45 @@ fn save_detect(app: &AppHandle, enabled: bool) {
         }
         let _ = std::fs::write(path, if enabled { "on" } else { "off" });
     }
+}
+
+/// "Keep running in the tray when the window closes" (Linux). On by default: the app's job is
+/// to run in the background, and the tray menu is where Open and Quit live. Stock GNOME hides
+/// tray icons, so the setting exists for desktops where a hidden window would be stranded.
+fn keep_in_tray_flag(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_data_dir().ok().map(|dir| dir.join("keep-in-tray"))
+}
+
+fn load_keep_in_tray(app: &AppHandle) -> bool {
+    keep_in_tray_flag(app)
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .map(|text| text.trim() != "off")
+        .unwrap_or(true)
+}
+
+fn save_keep_in_tray(app: &AppHandle, enabled: bool) {
+    if let Some(path) = keep_in_tray_flag(app) {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, if enabled { "on" } else { "off" });
+    }
+}
+
+pub(crate) fn keep_in_tray(app: &AppHandle) -> bool {
+    app.state::<AppState>().0.lock().unwrap().keep_in_tray
+}
+
+#[tauri::command]
+fn get_keep_in_tray(app: AppHandle) -> bool {
+    keep_in_tray(&app)
+}
+
+#[tauri::command]
+fn set_keep_in_tray(app: AppHandle, enabled: bool) -> bool {
+    save_keep_in_tray(&app, enabled);
+    app.state::<AppState>().0.lock().unwrap().keep_in_tray = enabled;
+    enabled
 }
 
 fn detect_info(app: &AppHandle) -> DetectInfo {
@@ -721,6 +774,11 @@ fn quit_app(app: AppHandle) {
 
 pub fn run() {
     tauri::Builder::default()
+        // First, per the plugin's docs: a second launch must hand off before anything
+        // else starts a listener. It opens the running app's panel/window instead.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            shell::show_panel(app);
+        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -739,6 +797,8 @@ pub fn run() {
             error: None,
             prefs: Prefs::default(),
             tray_phase: Phase::Idle,
+            keep_in_tray: true,
+            main_was_visible: false,
             detect_on: false,
             monitor: None,
             monitor_error: None,
@@ -749,6 +809,7 @@ pub fn run() {
             shell::init_platform(app);
             shell::load_island_prefs(app.handle());
             app.state::<AppState>().0.lock().unwrap().detect_on = load_detect(app.handle());
+            app.state::<AppState>().0.lock().unwrap().keep_in_tray = load_keep_in_tray(app.handle());
             shell::create_main_window(app.handle())?;
             shell::create_tray(app.handle())?;
             let first_run = !welcomed(app.handle());
@@ -789,6 +850,8 @@ pub fn run() {
             get_island_prefs,
             get_auto_detect,
             set_auto_detect,
+            get_keep_in_tray,
+            set_keep_in_tray,
             set_island_prefs,
             preview_island,
             island_previewing,

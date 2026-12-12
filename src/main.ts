@@ -169,6 +169,8 @@ const SETTINGS_ROWS: { key: "coverScreen" | "showKeys" | "sound"; label: string;
 
 /** Start at login is the OS's setting, not ours: read and written through the app. */
 let autostart = false;
+/** Linux only: closing the window hides it to the tray. The app owns this one too. */
+let keepInTray = true;
 
 function renderSettings() {
   const row = (key: string, label: string, name: IconName, on: boolean) =>
@@ -176,7 +178,11 @@ function renderSettings() {
       <button class="hb-switch" id="set-${key}" type="button" role="switch" aria-checked="${on}" data-key="${key}"></button></label>`;
   $("settings").innerHTML =
     SETTINGS_ROWS.map((r) => row(r.key, r.label, r.icon, settings[r.key])).join("") +
-    row("autostart", "Open at login", "login-03", autostart);
+    row("autostart", "Open at login", "login-03", autostart) +
+    // The tray panel already lives in the tray; only the Linux window can quit on close.
+    (SHELL === "window"
+      ? row("keepInTray", "Keep running in the tray when the window closes", "laptop", keepInTray)
+      : "");
 }
 
 $("settings").addEventListener("click", async (e) => {
@@ -185,6 +191,11 @@ $("settings").addEventListener("click", async (e) => {
   if (sw.dataset.key === "autostart") {
     autostart = await api.setAutostart(!autostart).catch(() => autostart);
     sw.setAttribute("aria-checked", String(autostart));
+    return;
+  }
+  if (sw.dataset.key === "keepInTray") {
+    keepInTray = await api.setKeepInTray(!keepInTray).catch(() => keepInTray);
+    sw.setAttribute("aria-checked", String(keepInTray));
     return;
   }
   const key = sw.dataset.key as "coverScreen" | "showKeys" | "sound";
@@ -808,7 +819,11 @@ let appVersion = "";
 
 async function boot() {
   $("brand").insertAdjacentHTML("afterbegin", markSvg());
-  [appVersion, autostart] = await Promise.all([api.version(), api.getAutostart()]);
+  [appVersion, autostart, keepInTray] = await Promise.all([
+    api.version(),
+    api.getAutostart(),
+    api.getKeepInTray().catch(() => keepInTray),
+  ]);
   renderDurations();
   renderSettings();
   await initSounds();

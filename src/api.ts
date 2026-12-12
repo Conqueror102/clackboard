@@ -396,6 +396,12 @@ export const api = {
   setAutostart: (enabled: boolean): Promise<boolean> =>
     inTauri ? call("set_autostart", { enabled }) : Promise.resolve(enabled),
 
+  /** Linux window shell: closing the window hides it to the tray instead of quitting. */
+  getKeepInTray: (): Promise<boolean> => (inTauri ? call("get_keep_in_tray") : Promise.resolve(true)),
+
+  setKeepInTray: (enabled: boolean): Promise<boolean> =>
+    inTauri ? call("set_keep_in_tray", { enabled }) : Promise.resolve(enabled),
+
   onState: async (cb: (s: LockState) => void): Promise<() => void> =>
     inTauri ? on<LockState>("lock-state", cb) : sim.onState(cb),
 

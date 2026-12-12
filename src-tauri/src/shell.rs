@@ -6,8 +6,9 @@
 //! * Windows: a tray icon whose flyout is the panel, above the taskbar; while locked, a pill
 //!   floats at the top centre of every monitor.
 //! * Linux: a panel indicator with a desktop-drawn menu (tray clicks don't reach apps there),
-//!   plus the ordinary window; while locked, a card centred on each monitor (Wayland can't
-//!   place windows at an edge).
+//!   plus the ordinary window, which hides to the indicator when closed (a setting restores
+//!   quit-on-close for desktops with no visible tray); while locked, a card centred on each
+//!   monitor (Wayland can't place windows at an edge).
 //!
 //! The panel and island are plain webview windows (index.html and island.html); this module
 //! only creates, places, sizes and shows them.
@@ -161,12 +162,28 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
             }
         });
     } else {
-        WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+        let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
             .title("Clackboard")
             .initialization_script("window.__HB_SHELL = 'window';")
             .inner_size(420.0, 640.0)
             .min_inner_size(380.0, 520.0)
+            // Built hidden: setup shows it on a normal launch, and a login launch
+            // (Start at login) stays quietly in the tray instead of popping up.
+            .visible(false)
             .build()?;
+        // Closing the window hides it to the tray instead of quitting: sounds and the lock
+        // are background work, and Open/Quit live in the tray menu. The setting turns this
+        // off for desktops with no visible tray (stock GNOME), where hiding would strand it.
+        let handle = app.clone();
+        let win = window.clone();
+        window.on_window_event(move |event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if crate::keep_in_tray(&handle) {
+                    api.prevent_close();
+                    let _ = win.hide();
+                }
+            }
+        });
     }
     Ok(())
 }
@@ -293,6 +310,8 @@ pub fn show_panel_when_loaded(app: &AppHandle) {
     }
 }
 
+/// macOS: clicking the Dock icon / relaunching while running.
+#[cfg(target_os = "macos")]
 pub fn reopen(app: &AppHandle) {
     if let Some(welcome) = app.get_webview_window("welcome") {
         let _ = welcome.show();
@@ -523,9 +542,7 @@ fn island_scale(prefs: &IslandPrefs) -> f64 {
 }
 
 fn island_width(prefs: &IslandPrefs) -> f64 {
-    let default = if cfg!(target_os = "macos") {
-        480.0
-    } else if cfg!(windows) {
+    let default = if cfg!(any(target_os = "macos", windows)) {
         480.0
     } else {
         580.0

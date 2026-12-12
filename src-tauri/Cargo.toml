@@ -21,6 +21,8 @@ keylock = { path = "../crates/keylock" }
 # Signed in-app updates from GitHub Releases, and "Start at login".
 tauri-plugin-updater = "2"
 tauri-plugin-autostart = "2"
+# A second launch opens the running app instead of a second listener (double sounds).
+tauri-plugin-single-instance = "2"
 # Keyboard sounds: decoding packs (ogg, wav, mp3, flac) and audio output (cpal).
 rodio = "0.20"
 
